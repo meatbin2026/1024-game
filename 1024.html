@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1024 小游戏</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255,255,255,0.95);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 48px;
+    }
+    .info {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .score-box {
+      background: #bbada0;
+      padding: 10px 25px;
+      border-radius: 8px;
+      color: white;
+      text-align: center;
+    }
+    .score-label {
+      font-size: 14px;
+      opacity: 0.8;
+    }
+    .score-value {
+      font-size: 28px;
+      font-weight: bold;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .new-game {
+      background: #8f7a66;
+      color: white;
+    }
+    .new-game:hover {
+      background: #9f8a76;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: #bbada0;
+      padding: 10px;
+      border-radius: 10px;
+    }
+    .cell {
+      width: 80px;
+      height: 80px;
+      background: rgba(238,228,218,0.35);
+      border-radius: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 32px;
+      font-weight: bold;
+      transition: all 0.15s;
+    }
+    .cell-2 { background: #eee4da; color: #776e65; }
+    .cell-4 { background: #ede0c8; color: #776e65; }
+    .cell-8 { background: #f2b179; color: #f9f6f2; }
+    .cell-16 { background: #f59563; color: #f9f6f2; }
+    .cell-32 { background: #f67c5f; color: #f9f6f2; }
+    .cell-64 { background: #f65e3b; color: #f9f6f2; }
+    .cell-128 { background: #edcf72; color: #f9f6f2; font-size: 28px; }
+    .cell-256 { background: #edcc61; color: #f9f6f2; font-size: 28px; }
+    .cell-512 { background: #edc850; color: #f9f6f2; font-size: 28px; }
+    .cell-1024 { background: #edc53f; color: #f9f6f2; font-size: 24px; box-shadow: 0 0 20px gold; }
+    .cell-2048 { background: #edc22e; color: #f9f6f2; font-size: 24px; box-shadow: 0 0 30px gold; }
+    .cell-empty { background: rgba(238,228,218,0.35); }
+    .message {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 18px;
+      color: #776e65;
+      min-height: 27px;
+    }
+    .instructions {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #666;
+    }
+    .instructions h3 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+    .instructions ul {
+      margin-left: 20px;
+    }
+    .instructions li {
+      margin: 5px 0;
+    }
+    @media (max-width: 400px) {
+      .cell {
+        width: 60px;
+        height: 60px;
+        font-size: 24px;
+      }
+      h1 {
+        font-size: 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 1024</h1>
+    
+    <div class="info">
+      <div class="score-box">
+        <div class="score-label">得分</div>
+        <div class="score-value" id="score">0</div>
+      </div>
+      <div class="score-box">
+        <div class="score-label">最高分</div>
+        <div class="score-value" id="best-score">0</div>
+      </div>
+    </div>
+    
+    <div class="controls">
+      <button class="new-game" onclick="newGame()">🔄 新游戏</button>
+    </div>
+    
+    <div class="grid" id="grid"></div>
+    
+    <div class="message" id="message"></div>
+    
+    <div class="instructions">
+      <h3>📖 游戏规则</h3>
+      <ul>
+        <li>使用 <strong>↑ ↓ ← →</strong> 方向键移动</li>
+        <li>相同数字碰撞时会合并（2+2=4, 4+4=8...）</li>
+        <li>每次移动后会出现一个新的 2 或 4</li>
+        <li>目标：合成 <strong>1024</strong> 或更高！</li>
+        <li>无法移动时游戏结束</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    let grid = [];
+    let score = 0;
+    let bestScore = localStorage.getItem('1024-best') || 0;
+    let gameOver = false;
+    let won = false;
+
+    function init() {
+      document.getElementById('best-score').textContent = bestScore;
+      newGame();
+      document.addEventListener('keydown', handleKeyPress);
+    }
+
+    function newGame() {
+      grid = Array(4).fill(null).map(() => Array(4).fill(0));
+      score = 0;
+      gameOver = false;
+      won = false;
+      document.getElementById('score').textContent = score;
+      document.getElementById('message').textContent = '';
+      addNewTile();
+      addNewTile();
+      render();
+    }
+
+    function addNewTile() {
+      const empty = [];
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          if (grid[i][j] === 0) empty.push({r: i, c: j});
+        }
+      }
+      if (empty.length === 0) return;
+      const {r, c} = empty[Math.floor(Math.random() * empty.length)];
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    function render() {
+      const gridEl = document.getElementById('grid');
+      gridEl.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          const cell = document.createElement('div');
+          const value = grid[i][j];
+          cell.className = value === 0 ? 'cell cell-empty' : `cell cell-${value}`;
+          cell.textContent = value === 0 ? '' : value;
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    function handleKeyPress(e) {
+      if (gameOver) return;
+      
+      let moved = false;
+      switch(e.key) {
+        case 'ArrowUp': moved = moveUp(); break;
+        case 'ArrowDown': moved = moveDown(); break;
+        case 'ArrowLeft': moved = moveLeft(); break;
+        case 'ArrowRight': moved = moveRight(); break;
+        default: return;
+      }
+      
+      if (moved) {
+        addNewTile();
+        render();
+        updateScore();
+        checkGameState();
+      }
+    }
+
+    function slide(row) {
+      let arr = row.filter(v => v !== 0);
+      for (let i = 0; i < arr.length - 1; i++) {
+        if (arr[i] === arr[i+1]) {
+          arr[i] *= 2;
+          score += arr[i];
+          arr[i+1] = 0;
+          if (arr[i] === 1024 && !won) {
+            won = true;
+            document.getElementById('message').textContent = '🎉 恭喜！你合成 1024 了！继续挑战更高分数吧！';
+          }
+        }
+      }
+      arr = arr.filter(v => v !== 0);
+      while (arr.length < 4) arr.push(0);
+      return arr;
+    }
+
+    function moveLeft() {
+      let moved = false;
+      for (let i = 0; i < 4; i++) {
+        const old = [...grid[i]];
+        grid[i] = slide(grid[i]);
+        if (old.join(',') !== grid[i].join(',')) moved = true;
+      }
+      return moved;
+    }
+
+    function moveRight() {
+      let moved = false;
+      for (let i = 0; i < 4; i++) {
+        const old = [...grid[i]];
+        grid[i] = slide(grid[i].reverse()).reverse();
+        if (old.join(',') !== grid[i].join(',')) moved = true;
+      }
+      return moved;
+    }
+
+    function moveUp() {
+      let moved = false;
+      for (let j = 0; j < 4; j++) {
+        const col = [grid[0][j], grid[1][j], grid[2][j], grid[3][j]];
+        const old = [...col];
+        const newCol = slide(col);
+        for (let i = 0; i < 4; i++) grid[i][j] = newCol[i];
+        if (old.join(',') !== newCol.join(',')) moved = true;
+      }
+      return moved;
+    }
+
+    function moveDown() {
+      let moved = false;
+      for (let j = 0; j < 4; j++) {
+        const col = [grid[0][j], grid[1][j], grid[2][j], grid[3][j]];
+        const old = [...col];
+        const newCol = slide(col.reverse()).reverse();
+        for (let i = 0; i < 4; i++) grid[i][j] = newCol[i];
+        if (old.join(',') !== newCol.join(',')) moved = true;
+      }
+      return moved;
+    }
+
+    function updateScore() {
+      document.getElementById('score').textContent = score;
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem('1024-best', bestScore);
+        document.getElementById('best-score').textContent = bestScore;
+      }
+    }
+
+    function checkGameState() {
+      // Check for win
+      if (won) return;
+      
+      // Check for game over
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          if (grid[i][j] === 0) return;
+          if (j < 3 && grid[i][j] === grid[i][j+1]) return;
+          if (i < 3 && grid[i][j] === grid[i+1][j]) return;
+        }
+      }
+      
+      gameOver = true;
+      document.getElementById('message').textContent = '😢 游戏结束！点击"新游戏"再来一局吧！';
+    }
+
+    // Touch support for mobile
+    let touchStartX, touchStartY;
+    document.addEventListener('touchstart', e => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    });
+    document.addEventListener('touchend', e => {
+      if (gameOver) return;
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndY = e.changedTouches[0].clientY;
+      const dx = touchEndX - touchStartX;
+      const dy = touchEndY - touchStartY;
+      
+      if (Math.abs(dx) < 30 && Math.abs(dy) < 30) return;
+      
+      let moved = false;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        moved = dx > 0 ? moveRight() : moveLeft();
+      } else {
+        moved = dy > 0 ? moveDown() : moveUp();
+      }
+      
+      if (moved) {
+        addNewTile();
+        render();
+        updateScore();
+        checkGameState();
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
